@@ -220,6 +220,10 @@ let S={cr:10000,b:0,pend:0,snd:true,started:false},busy=false,auto=false,timer=n
 function rnd(n){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}
 const BAG=Object.entries(SYM).flatMap(([k,v])=>Array(v[1]).fill(k));
 const pick=()=>BAG[rnd(BAG.length)];
+// egy oszlopban legfeljebb egy 7-es; cellánként az esély ugyanannyi, mint korlát nélkül
+const REST=BAG.filter(k=>k!=='seven'),other=()=>REST[rnd(REST.length)];
+function column(){const col=[other(),other(),other()];if(rnd(BAG.length)<3*SYM.seven[1])col[rnd(3)]='seven';return col}
+function deal(){const c=[0,1,2,3,4].map(column);return Array.from({length:15},(_,i)=>c[i%5][i/5|0])}
 const cells=[];
 for(let c=0;c<5;c++){const col=document.createElement('div');col.className='reel';$('reels').appendChild(col);for(let r=0;r<3;r++){const d=document.createElement('div');d.className='cell';col.appendChild(d);cells[r*5+c]=d}}
 const shown=[];function show(i,k){shown[i]=k;cells[i].innerHTML=SYM[k][0]}
@@ -241,7 +245,7 @@ strip.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.p
 function collect(){S.cr+=S.pend;S.pend=0}
 function spin(){if(busy||!S.started)return;collect();const bet=BETS[S.b];if(S.cr<bet){auto=false;$('msg').textContent='Nincs elég egyenleg.';ui();return}
 busy=true;S.cr-=bet;cells.forEach(c=>c.classList.remove('win','stop'));$('msg').textContent='Pörög…';
-grid=Array.from({length:15},pick);
+grid=deal();
 const res=evaluate(bet);S.pend=res.total;
 $('cr').textContent=lei(S.cr);$('win').textContent=lei(0);
 $('strip').classList.add('busy');$('msg').style.display='';['spin','reset','betbox'].forEach(i=>$(i).disabled=true);$('gamble').style.display='none';
@@ -254,7 +258,10 @@ const item=k=>'<div class="cell">'+SYM[k][0]+'</div>',move=y=>'translate3d(0,'+y
 let time=900;
 for(let c=0;c<5;c++){if(c)time+=tense[c]?1200:220;
 const d=time,n=Math.round(d/95),strip=document.createElement('div');strip.className='strip';
-strip.innerHTML=[pick(),grid[c],grid[5+c],grid[10+c],...Array.from({length:n},pick),shown[c],shown[5+c],shown[10+c]].map(item).join('');
+const seq=[pick(),grid[c],grid[5+c],grid[10+c],...Array.from({length:n},pick),shown[c],shown[5+c],shown[10+c]];
+// pörgés közben se látszódjon két 7-es egymáshoz közel
+for(let i=0;i<n+4;i++)if((i===0||i>3)&&seq[i]==='seven'&&seq.slice(Math.max(0,i-2),i+3).filter(k=>k==='seven').length>1)seq[i]=other();
+strip.innerHTML=seq.map(item).join('');
 reels[c].appendChild(strip);reels[c].classList.add('rolling');
 strip.animate([{transform:move(-(4+n)*step),easing:'cubic-bezier(.3,0,.2,1)'},{transform:move(-step*.84),offset:1-200/d,easing:'ease-in-out'},{transform:move(-step)}],{duration:d,fill:'both'}).onfinish=()=>{
 for(let r=0;r<3;r++)show(r*5+c,grid[r*5+c]);
@@ -312,7 +319,7 @@ armed=0;auto=false;clearTimeout(timer);S.pend=0;S.started=false;cells.forEach(c=
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.id!=='bal'){e.preventDefault();if(!$('spin').disabled&&!$('cards').classList.contains('on')&&!$('bets').classList.contains('on'))spin()}});
 function payTable(){const bet=BETS[S.b];$('pay').innerHTML='<tr><th></th><th>2 db</th><th>3 db</th><th>4 db</th><th>5 db</th></tr>'+Object.values(SYM).map(v=>'<tr><td>'+v[0]+'</td>'+(v[2]?v[2].map(x=>x*bet/5):[0,SCAT[3]*bet,SCAT[4]*bet,SCAT[5]*bet]).map(x=>'<td>'+(x?lei(x):'–')+'</td>').join('')+'</tr>').join('')}
 // nincs mentés: minden betöltés elölről indul
-for(let i=0;i<15;i++)show(i,pick());ui();
+deal().forEach((k,i)=>show(i,k));ui();
 // lángok a felirat mögött
 (()=>{const cv=$('fire'),x=cv.getContext('2d'),P=[];
 const spr=c=>{const s=document.createElement('canvas');s.width=s.height=64;const g=s.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,c);r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return s};
