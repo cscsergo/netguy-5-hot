@@ -232,7 +232,7 @@ const shown=[];function show(i,k){shown[i]=k;cells[i].innerHTML=SYM[k][0]}
 function beep(f,t=.08,d=0){if(!S.snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+d;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.12,s);g.gain.exponentialRampToValueAtTime(.001,s+t);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+t)}catch(e){}}
 function ui(){payTable();const bet=BETS[S.b];$('cr').textContent=lei(S.cr);$('bet').textContent=lei(bet);$('win').textContent=lei(S.pend);
 const g=S.pend&&!auto&&!busy;$('gamble').style.display=g?'block':'none';$('msg').style.display=g?'none':'';
-$('spin').disabled=busy||S.cr+S.pend<bet;stripUpdate();$('reset').disabled=busy;$('betbox').disabled=busy;$('start').classList.toggle('on',!S.started);
+$('spin').disabled=busy?!stopper:S.cr+S.pend<bet;$('spin').textContent=busy?'STOP':'PÖRGETÉS';stripUpdate();$('reset').disabled=busy;$('betbox').disabled=busy;$('start').classList.toggle('on',!S.started);
 $('auto').classList.toggle('on',auto);$('auto').textContent=auto?'Állj':'Automata';$('snd').textContent=S.snd?'🔊':'🔇'}
 const strip=$('strip');let lastB=-1,drag=null,dragged=false;
 BETS.forEach((v,i)=>{const b=document.createElement('button');b.innerHTML='<span>LEJ</span><b>'+lei(v)+'</b><i>TÉT</i>';
@@ -245,19 +245,21 @@ addEventListener('pointermove',e=>{if(!drag)return;const d=e.clientX-drag.x;if(M
 addEventListener('pointerup',()=>{drag=null;setTimeout(()=>dragged=false)});
 strip.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();strip.scrollLeft+=e.deltaY}},{passive:false});
 function collect(){S.cr+=S.pend;S.pend=0}
+// STOP: a még pörgő hengereket gyorsan megállítja (az eredmény ugyanaz marad)
+let stopper=null;
 function spin(){if(busy||!S.started)return;collect();const bet=BETS[S.b];if(S.cr<bet){auto=false;$('msg').textContent='Nincs elég egyenleg.';ui();return}
 busy=true;S.cr-=bet;cells.forEach(c=>c.classList.remove('win','stop'));$('msg').textContent='Pörög…';
 grid=deal();
 const res=evaluate(bet);S.pend=res.total;
 $('cr').textContent=lei(S.cr);$('win').textContent=lei(0);
-$('strip').classList.add('busy');$('msg').style.display='';['spin','reset','betbox'].forEach(i=>$(i).disabled=true);$('gamble').style.display='none';
-roll(res)}
+$('strip').classList.add('busy');$('msg').style.display='';['reset','betbox'].forEach(i=>$(i).disabled=true);$('gamble').style.display='none';
+roll(res);$('spin').disabled=false;$('spin').textContent='STOP'}
 function roll(res){
 if(S.snd)try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
 const reels=$('reels').children,step=cells[5].getBoundingClientRect().top-cells[0].getBoundingClientRect().top;
 const tense=[0,1,2,3,4].map(c=>c>0&&grid.filter((k,i)=>k==='star'&&i%5<c).length>=2);
 const item=k=>'<div class="cell">'+SYM[k][0]+'</div>',move=y=>'translate3d(0,'+y+'px,0)';
-let time=900;
+let time=900,quick=false;const running=[];
 for(let c=0;c<5;c++){if(c)time+=tense[c]?1200:220;
 const d=time,n=Math.round(d/95),strip=document.createElement('div');strip.className='strip';
 const seq=[pick(),grid[c],grid[5+c],grid[10+c],...Array.from({length:n},pick),shown[c],shown[5+c],shown[10+c]];
@@ -265,18 +267,23 @@ const seq=[pick(),grid[c],grid[5+c],grid[10+c],...Array.from({length:n},pick),sh
 for(let i=0;i<n+4;i++)if((i===0||i>3)&&(seq[i]==='seven'||seq[i]==='star')&&seq.slice(Math.max(0,i-2),i+3).filter(k=>k===seq[i]).length>1)seq[i]=other();
 strip.innerHTML=seq.map(item).join('');
 reels[c].appendChild(strip);reels[c].classList.add('rolling');
-strip.animate([{transform:move(-(4+n)*step),easing:'cubic-bezier(.3,0,.2,1)'},{transform:move(-step*.84),offset:1-200/d,easing:'ease-in-out'},{transform:move(-step)}],{duration:d,fill:'both'}).onfinish=()=>{
+const land=()=>{
 for(let r=0;r<3;r++)show(r*5+c,grid[r*5+c]);
 reels[c].classList.remove('rolling','tense');strip.remove();beep(220+c*40);
-if(c<4&&tense[c+1]){reels[c+1].classList.add('tense');[300,380,470,580,700].forEach((f,i)=>beep(f,.15,i*.2))}
-if(c===4)finish(res)}}}
+if(!quick&&c<4&&tense[c+1]){reels[c+1].classList.add('tense');[300,380,470,580,700].forEach((f,i)=>beep(f,.15,i*.2))}
+if(c===4)finish(res)};
+const anim=strip.animate([{transform:move(-(4+n)*step),easing:'cubic-bezier(.3,0,.2,1)'},{transform:move(-step*.84),offset:1-200/d,easing:'ease-in-out'},{transform:move(-step)}],{duration:d,fill:'both'});anim.onfinish=land;running.push({anim,strip,land})}
+stopper=()=>{stopper=null;quick=true;$('spin').disabled=true;let k=0;
+running.forEach((o,c)=>{reels[c].classList.remove('tense');if(o.anim.playState==='finished')return;
+o.anim.onfinish=null;o.anim.cancel();
+o.strip.animate([{transform:move(-3*step),easing:'ease-out'},{transform:move(-step*.84),offset:.75},{transform:move(-step)}],{duration:170+k++*90,fill:'both'}).onfinish=o.land})}}
 function evaluate(bet){let total=0;const hit=new Set();
 for(const L of LINES){const idx=L.map((r,c)=>r*5+c),first=grid[idx[0]];if(first==='star')continue;let n=1;while(n<5&&grid[idx[n]]===first)n++;
 const m=n>=2?SYM[first][2][n-2]:0;if(m){total+=m*bet/5;idx.slice(0,n).forEach(i=>hit.add(i))}}
 const stars=grid.map((k,i)=>k==='star'?i:-1).filter(i=>i>=0);
 if(stars.length>=3){total+=SCAT[Math.min(stars.length,5)]*bet;stars.forEach(i=>hit.add(i))}
 return{total,hit}}
-function finish(res){busy=false;res.hit.forEach(i=>cells[i].classList.add('win'));
+function finish(res){busy=false;stopper=null;res.hit.forEach(i=>cells[i].classList.add('win'));
 if(res.total){for(let i=0;i<Math.min(60,12+res.total/BETS[S.b]*3);i++){const d=document.createElement('i');d.className='coin';d.style.left=rnd(96)+'vw';d.style.animationDelay=rnd(700)/1000+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),2300)}$('msg').textContent='Nyertél: '+lei(res.total)+' lej 🎉';[523,659,784,1046].forEach((f,i)=>beep(f,.15,i*.1))}
 else $('msg').textContent=S.cr<BETS[0]?'Elfogyott! Nyomj Újrakezdést.':S.cr<BETS[S.b]?'Kevés az egyenleg, vedd lejjebb a tétet.':'Most nem jött be.';
 const big=res.total>=BETS[S.b]*10;if(big)bigWin(res.total);
@@ -304,7 +311,7 @@ if(good){$('gmsg').textContent='Nyertél! Most '+lei(S.pend)+' lej 🎉';[660,88
 else{$('gmsg').textContent='Nem jött be, a nyeremény elveszett.';beep(150,.45)}
 setTimeout(()=>{if(!good){closeCards('Duplázás: elveszett.');return}
 $('card').classList.remove('open');setTimeout(()=>{$('gmsg').textContent='Tovább duplázod?';lock(false)},550)},1300)},550)}
-$('spin').onclick=spin;
+$('spin').onclick=()=>{if(busy)stopper&&stopper();else spin()};
 $('dbl').onclick=openCards;$('red').onclick=()=>gamble(true);$('black').onclick=()=>gamble(false);
 $('gtake').onclick=()=>{if(flipping)return;const n=S.pend;collect();closeCards('Jóváírva: '+lei(n)+' lej')};
 $('take').onclick=()=>{collect();$('msg').textContent='Jóváírva.';ui()};
@@ -318,7 +325,7 @@ $('bal').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
 $('snd').onclick=()=>{S.snd=!S.snd;ui()};
 let armed=0;$('reset').onclick=()=>{if(Date.now()>armed){armed=Date.now()+3000;$('msg').style.display='';$('gamble').style.display='none';$('msg').textContent='Újrakezded? Nyomd meg még egyszer a ↺ gombot.';setTimeout(()=>{if(armed&&Date.now()>=armed&&!busy){armed=0;$('msg').textContent='';ui()}},3100);return}
 armed=0;auto=false;clearTimeout(timer);S.pend=0;S.started=false;cells.forEach(c=>c.classList.remove('win'));ui()};
-document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.id!=='bal'){e.preventDefault();if(!$('spin').disabled&&!$('cards').classList.contains('on')&&!$('bets').classList.contains('on'))spin()}});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.id!=='bal'){e.preventDefault();if(!e.repeat&&!$('spin').disabled&&!$('cards').classList.contains('on')&&!$('bets').classList.contains('on'))$('spin').click()}});
 function payTable(){const bet=BETS[S.b];$('pay').innerHTML='<tr><th></th><th>2 db</th><th>3 db</th><th>4 db</th><th>5 db</th></tr>'+Object.values(SYM).map(v=>'<tr><td>'+v[0]+'</td>'+(v[2]?v[2].map(x=>x*bet/5):[0,SCAT[3]*bet,SCAT[4]*bet,SCAT[5]*bet]).map(x=>'<td>'+(x?lei(x):'–')+'</td>').join('')+'</tr>').join('')}
 // nincs mentés: minden betöltés elölről indul
 deal().forEach((k,i)=>show(i,k));ui();
