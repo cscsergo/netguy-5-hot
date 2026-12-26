@@ -2,7 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>NetguY 5 HOT</title>
 <meta name="claude:search" content="NetguY 5 HOT: játékpénzes, ötoszlopos gyümölcsös nyerőgép öt nyerővonallal. Pörgetés, automata mód, dupla vagy semmi és kifizetési táblázat. Klasszikus fruit slot, valódi pénz nélkül.">
 <style>
@@ -346,6 +346,12 @@ for(let i=P.length;i--;){const p=P[i];p.a+=dt;if(p.a>=p.l){P.splice(i,1);continu
 p.x+=(p.vx+Math.sin(p.a*11+p.r)*14)*dt;p.y+=p.vy*dt;const k=p.a/p.l,r=p.r*(1-k*.65);
 x.globalAlpha=.85*(1-k);x.drawImage(S3[k<.3?0:k<.65?1:2],p.x-r,p.y-r*1.5,r*2,r*3)}}
 requestAnimationFrame(frame)})();
+// iPhone: a gyors dupla koppintás ne nagyítson; a második koppintás attól még kattintásnak számít
+(()=>{let from=null,last=0;
+document.addEventListener('touchstart',e=>{from=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
+document.addEventListener('touchend',e=>{const t=e.changedTouches[0],tap=from&&Math.hypot(t.clientX-from[0],t.clientY-from[1])<10,quick=e.timeStamp-last<350;
+last=tap?e.timeStamp:0;if(!tap||!quick||!e.cancelable||e.target.tagName==='INPUT')return;
+e.preventDefault();(e.target.closest('button')||e.target).click()},{passive:false})})();
 </script>
 </body>
 </html>
