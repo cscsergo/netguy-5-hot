@@ -157,6 +157,8 @@ html,body{background:#000}
 #logo h1{position:relative;margin:0;padding:8px 0 4px;font-family:Audiowide,sans-serif;font-weight:400;font-style:normal;letter-spacing:0;white-space:nowrap;font-size:clamp(28px,8.4vw,52px);line-height:1.15;background:linear-gradient(#fffef0 22%,#ffe23a 42%,#ff8a00 64%,#e3101c 86%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #4a0000) drop-shadow(0 0 6px #ff5a00) drop-shadow(0 0 16px #c4001a)}
 #fire{position:absolute;left:0;bottom:0;width:100%;height:100%;pointer-events:none}
 .box h2.aw{font-family:Audiowide,sans-serif;font-weight:400;color:#ffb21a;text-shadow:0 0 8px #ff4d00,0 -3px 12px #ff2a00}
+/* keskeny telefonon a nagy összegek se lógjanak ki */
+@media(max-width:420px){.stats{gap:5px}.stats div{min-width:0;padding-left:2px;padding-right:2px;letter-spacing:0}.stats b,.stats span{font-size:clamp(13px,4.6vw,19px)}}
 </style>
 </head>
 <body>
@@ -215,7 +217,7 @@ melon:svg('<g transform="translate(0 -12) rotate(-10 50 62)"><path d="M6 40Q50 0
 seven:svg('<path d="M16 12H88V30Q62 56 56 92H28Q34 58 58 36H34L30 46H16Z" fill="url(#red)" stroke="url(#gold)" stroke-width="6" stroke-linejoin="round"/><path d="M24 20H76" stroke="#fff" stroke-width="3" opacity=".6"/>'),
 star:svg('<path d="M50 4L62 36L96 37L69 58L79 91L50 71L21 91L31 58L4 37L38 36Z" fill="url(#gold)" stroke="#fff3a0" stroke-width="3" stroke-linejoin="round"/><path d="M50 16L50 52L14 41L41 40Z" fill="#fff" opacity=".45"/>')};
 const SYM={cherry:[ART.cherry,19,[5,20,50,200]],lemon:[ART.lemon,23,[0,20,50,200]],orange:[ART.orange,23,[0,20,50,200]],plum:[ART.plum,23,[0,20,50,200]],grape:[ART.grape,15,[0,50,200,500]],melon:[ART.melon,15,[0,50,200,500]],seven:[ART.seven,9,[0,100,1000,5000]],star:[ART.star,4,null]};
-const SCAT={3:2,4:10,5:50},LINES=[[1,1,1,1,1],[0,0,0,0,0],[2,2,2,2,2],[0,1,2,1,0],[2,1,0,1,2]],BETS=[.2,.5,1,1.5,2,2.5,3,3.5,4,4.5,5,6,7,8,9,10,12,14,16,18,20,25,30,35,40,50,60,70,80,90,100].map(x=>Math.round(x*100)),
+const SCAT={3:2,4:10,5:50},LINES=[[1,1,1,1,1],[0,0,0,0,0],[2,2,2,2,2],[0,1,2,1,0],[2,1,0,1,2]],BETS=[.2,.5,1,1.5,2,2.5,3,3.5,4,4.5,5,6,7,8,9,10,12,14,16,18,20,25,30,35,40,50,60,70,80,90,100,200,500,1000].map(x=>Math.round(x*100)),
 lei=n=>(n/100).toFixed(2);
 const $=i=>document.getElementById(i);
 let S={cr:10000,b:0,pend:0,snd:true,started:false},busy=false,auto=false,timer=null,ac=null,grid=[];
