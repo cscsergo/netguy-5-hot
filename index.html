@@ -362,6 +362,7 @@ document.addEventListener('touchstart',e=>{from=e.touches.length===1?[e.touches[
 document.addEventListener('touchend',e=>{const t=e.changedTouches[0],tap=from&&Math.hypot(t.clientX-from[0],t.clientY-from[1])<10,quick=e.timeStamp-last<350;
 last=tap?e.timeStamp:0;if(!tap||!quick||!e.cancelable||e.target.tagName==='INPUT')return;
 e.preventDefault();(e.target.closest('button')||e.target).click()},{passive:false})})();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
 </script>
 </body>
 </html>
